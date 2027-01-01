@@ -1,5 +1,6 @@
 """EMI Calculator — pure Python math, no external library needed."""
 
+import math
 from typing import List
 
 from pydantic import BaseModel, field_validator
@@ -40,6 +41,8 @@ def calculate_emi(request: EMIRequest) -> EMIResponse:
     # EMI formula: P * r * (1+r)^n / ((1+r)^n - 1)
     emi = P * r * (1 + r) ** n / ((1 + r) ** n - 1)
     emi = round(emi, 2)
+    if not math.isfinite(emi * n):
+        raise OverflowError("result is not finite")
 
     schedule = []
     balance = P

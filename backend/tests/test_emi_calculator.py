@@ -25,3 +25,9 @@ def test_emi_calculator_negative():
         "tenure_months": 12
     })
     assert response.status_code == 422
+
+def test_emi_out_of_range():
+    response = client.post(
+        "/api/calculators/emi", json={"principal": 1000, "annual_rate": 1e9, "tenure_months": 600}
+    )
+    assert response.status_code == 422
