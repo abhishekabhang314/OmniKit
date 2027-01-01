@@ -112,7 +112,7 @@ flowchart LR
     LOGIC --> RESP["EMIResponse → JSON"]
 ```
 
-1. **Model.** Pydantic `XRequest` / `XResponse` classes in `tools/<tool>.py`. Field validators reject bad input (for example, a password length outside 4–128 or a birth date in the future). FastAPI turns those failures into **422** responses automatically.
+1. **Model.** Pydantic `XRequest` / `XResponse` classes in `tools/<tool>.py`. Field validators reject bad input (for example, a password length outside 4–128 or a birth date in the future). FastAPI turns those failures into **422** responses automatically, and `main.py` does the same for a `ToolInputError` (`tools/errors.py`) raised by the tool's logic. Any other exception is a bug: it returns a 500 and its traceback is logged.
 2. **Logic.** A plain function in the same module (`generate_qr`, `calculate_emi`, …) that takes the request model and returns the response model. It knows nothing about HTTP, so it is easy to test.
 3. **Route.** A thin handler in `routers/<category>.py` that calls the function. `main.py` mounts each router under its prefix.
 
@@ -203,7 +203,7 @@ Each tool component is loaded lazily, so a visitor only downloads the code for t
 
 ### The manifest and the catalog
 
-`tools.json` is the single source of truth. `lib/catalog.js` reads it and derives everything the pages need: tool codes (`TOOL/001`…), category chapters and their numbers, colours, the search index and project links. Adding an entry to `tools.json` (plus its component and endpoint) is enough for the tool to appear across the site.
+`tools.json` is the single source of truth. `lib/catalog.js` reads it and derives everything the pages need: category chapters, colours, the search index and project links. Adding an entry to `tools.json` (plus its component and endpoint) is enough for the tool to appear across the site.
 
 ### The shell
 
@@ -368,7 +368,7 @@ flowchart LR
 | Backend | **Render** (free web service) | A push to `main` runs `.github/workflows/deploy.yml`, which calls the `RENDER_DEPLOY_HOOK` secret. Render installs `requirements.txt` and starts `uvicorn main:app --host 0.0.0.0 --port $PORT`. |
 | CI | **GitHub Actions** | `.github/workflows/ci.yml` runs backend tests, a frontend build and Ruff on pushes and PRs to `main` and `dev`. |
 
-Free-tier behaviour to keep in mind: a free Render service **sleeps after about 15 minutes without traffic**. The first request after that waits roughly a minute while it wakes. A scheduled ping to `/health` keeps it awake.
+Free-tier behaviour to keep in mind: a free Render service **sleeps after about 15 minutes without traffic**. The first request after that waits roughly a minute while it wakes. The frontend pings `/health` as soon as the site opens, and `lib/api.js` holds tool requests until it answers; `ToolFrame` shows a neutral "Hold tight" panel meanwhile and a Try again button after 90 seconds. A scheduled ping to `/health` keeps it awake.
 
 ---
 

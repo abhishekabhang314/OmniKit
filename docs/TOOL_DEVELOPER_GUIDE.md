@@ -52,7 +52,7 @@ export default function MyNewTool({ tool }) {
 
   const actions = <ActionButton primary label="Copy" disabled={!result} onClick={() => copyText(result)} />
 
-  return <ToolFrame code={tool.code} inputs={inputs} output={output} actions={actions} error={error} busy={loading} />
+  return <ToolFrame inputs={inputs} output={output} actions={actions} error={error} busy={loading} />
 }
 ```
 
@@ -64,7 +64,7 @@ From `@/components/instrument`:
 
 | Component | Usage |
 | :--- | :--- |
-| **`ToolFrame`** | Page frame. Props: `code`, `inputs`, `output`, `actions`, `error`, `busy`, and `after` (content below the frame, e.g. a table). |
+| **`ToolFrame`** | Page frame. Props: `inputs`, `output`, `actions`, `error`, `retry`, `busy`, and `after` (content below the frame, e.g. a table). |
 | **`Field`** | Labelled form row. Supports `label`, `aside` (right-hand hint), `htmlFor`. |
 | **`NumberField`** | Text input plus a bound range slider. Supports `prefix`, `suffix`, `hint`, `min`, `max`, `step`. |
 | **`Segmented`** | Joined button group for one choice: `options={[{ value, label, sub? }]}`. |
@@ -72,9 +72,9 @@ From `@/components/instrument`:
 | **`Toggle`** | On/off option with a checkbox square and sample text. |
 | **`CountUp`** | Number that tweens to each new `value` using your `format` function (keep `format` stable, e.g. module-level or `useMemo`). |
 | **`Scramble`** | Text that decodes through random glyphs when it changes. |
-| **`ActionButton`** | Output action. Shows "Copied ✓" / "Done ✓" after `onClick`; return `false` to skip that. |
+| **`ActionButton`** | Output action. Shows "Copied ✓" / "Done ✓" after `onClick`; return `false` to show that it failed. |
 
-Helpers: `useLiveApi(path, body, { enabled, delay })` returns `{ data, error, loading, refresh }`, and `@/lib/output` has `copyText`, `copyImage` and `downloadBlob`.
+Helpers: `useLiveApi(path, body, { enabled, delay })` returns `{ data, error, retry, loading, refresh }`. Pass `retry` to `ToolFrame` for a "Try again" button on failures. Pass `loading` to `ToolFrame` as `busy`: it disables every `ActionButton` while the result is out of date, except those marked `always`. Read typed numbers with `parseNumber` from `@/lib/number`. In the backend, raise `ToolInputError` (from `tools.errors`) with a readable message for input you cannot handle; it becomes a 422. Also, `@/lib/output` has `copyText`, `copyImage` and `downloadBlob`.
 
 For plain inputs use the `tl-text` (single line) and `tl-area` (textarea) classes.
 
@@ -96,6 +96,7 @@ Design tokens live in `frontend/src/index.css` and switch with `data-theme` on `
 
 **✅ DO:**
 - Build on `ToolFrame` and the instrument components.
+- Keep the result and its buttons on the first screen, without scrolling, at 1366×650 and 390×760. Buttons go in `actions`; long extras go in `after`.
 - Keep the core logic in your FastAPI endpoint and call it with `useLiveApi`.
 - Put tool-specific styles in `frontend/src/styles/tool.css` with a `tl-` prefix.
 - Respect reduced motion. The kit already does, so prefer it over custom animations.
