@@ -2,18 +2,18 @@ import { useState } from 'react'
 import { ActionButton, CountUp, Field, NumberField, Segmented, ToolFrame } from '@/components/instrument'
 import { useLiveApi } from '@/hooks/useLiveApi'
 import { copyText } from '@/lib/output'
+import { parseNumber as num } from '@/lib/number'
 
 const SYSTEMS = [
-  { value: 'metric', label: 'Metric · cm / kg' },
-  { value: 'imperial', label: 'Imperial · ft / lb' },
+  { value: 'metric', label: 'Metric' },
+  { value: 'imperial', label: 'Imperial' },
 ]
 // Scale segments from BMI 15 to 40, weighted by their width on that range.
 const SEGMENTS = [['Under', 3.5], ['Healthy', 6.5], ['Over', 5], ['Obese', 10]]
 const LB = 0.45359237
-const num = s => parseFloat(String(s).replace(/,/g, ''))
 const fmt1 = v => v.toFixed(1)
 
-export default function BMICalculator({ tool }) {
+export default function BMICalculator() {
   const [system, setSystem] = useState('metric')
   const [cm, setCm] = useState('175')
   const [kg, setKg] = useState('70')
@@ -22,11 +22,11 @@ export default function BMICalculator({ tool }) {
   const [lb, setLb] = useState('154')
 
   const metric = system === 'metric'
-  const heightCm = metric ? num(cm) : (num(ft) * 12 + (num(inch) || 0)) * 2.54
+  const heightCm = metric ? num(cm) : (num(ft) * 12 + (inch.trim() ? num(inch) : 0)) * 2.54
   const weightKg = metric ? num(kg) : num(lb) * LB
   const valid = heightCm > 0 && weightKg > 0
 
-  const { data, error, loading } = useLiveApi('/api/calculators/bmi', { weight_kg: weightKg, height_cm: heightCm }, { enabled: valid })
+  const { data, error, retry, loading } = useLiveApi('/api/calculators/bmi', { weight_kg: weightKg, height_cm: heightCm }, { enabled: valid })
   const bmi = valid && data ? data.bmi : NaN
   const idx = !isFinite(bmi) ? -1 : bmi < 18.5 ? 0 : bmi < 25 ? 1 : bmi < 30 ? 2 : 3
   const pct = isFinite(bmi) ? ((Math.min(40, Math.max(15, bmi)) - 15) / 25) * 100 : 0
@@ -41,8 +41,8 @@ export default function BMICalculator({ tool }) {
         <NumberField key="w" id="bmi-w" label="Weight" suffix="kg" value={kg} onChange={setKg} min={30} max={200} step={0.5} />,
       ]
     : [
-        <NumberField key="ft" id="bmi-ft" label="Height · feet" suffix="ft" value={ft} onChange={setFt} min={3} max={7} step={1} />,
-        <NumberField key="in" id="bmi-in" label="Height · inches" suffix="in" value={inch} onChange={setInch} min={0} max={11} step={1} />,
+        <NumberField key="ft" id="bmi-ft" label="Height, feet" suffix="ft" value={ft} onChange={setFt} min={3} max={7} step={1} />,
+        <NumberField key="in" id="bmi-in" label="Height, inches" suffix="in" value={inch} onChange={setInch} min={0} max={11} step={1} />,
         <NumberField key="lb" id="bmi-lb" label="Weight" suffix="lb" value={lb} onChange={setLb} min={66} max={440} step={1} />,
       ]
 
@@ -76,5 +76,5 @@ export default function BMICalculator({ tool }) {
 
   const actions = <ActionButton primary label="Copy result" disabled={!isFinite(bmi)} onClick={() => copyText(`BMI ${fmt1(bmi)} · ${data.category}`)} />
 
-  return <ToolFrame code={tool.code} inputs={inputs} output={output} actions={actions} error={valid ? error : 'Enter a height and weight above zero.'} busy={loading} />
+  return <ToolFrame inputs={inputs} output={output} actions={actions} error={valid ? error : 'Enter a height and weight above zero, using numbers only.'} retry={retry} busy={loading} />
 }

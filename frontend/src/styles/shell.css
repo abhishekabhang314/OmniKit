@@ -1,6 +1,6 @@
 /* ── Shell: curtain, grain, cursor, header, palette, footer ── */
 
-.ok-root { position: relative; background: var(--bg); color: var(--ink); overflow-x: clip; min-height: 100vh; }
+.ok-root { position: relative; background: var(--bg); color: var(--ink); overflow-x: clip; min-height: 100svh; }
 
 .ok-curtain {
   position: fixed;
@@ -13,7 +13,7 @@
   justify-content: space-between;
   padding: 32px;
   pointer-events: none;
-  font: 400 12px var(--f-mono);
+  font: 500 12px var(--f-mono);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
@@ -62,22 +62,18 @@
   background: color-mix(in oklab, var(--bg) 82%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line);
   color: var(--ink);
 }
 
 .ok-brand { display: flex; align-items: center; gap: 10px; }
 .ok-brand__mark { width: 14px; height: 14px; background: var(--accent); display: block; }
 .ok-brand__name { font: 900 24px/1 var(--f-display); letter-spacing: .01em; text-transform: uppercase; }
-.ok-brand__ver { font: 500 10px var(--f-mono); color: var(--mute); letter-spacing: .06em; }
 
 .ok-nav {
   display: flex;
   gap: 28px;
   margin-left: auto;
-  font: 500 11px var(--f-mono);
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font: 500 15px var(--f-sans);
 }
 .ok-nav a { position: relative; padding: 6px 0; color: var(--mute); transition: color .2s; }
 .ok-nav a:hover, .ok-nav a[aria-current='page'] { color: var(--ink); }
@@ -104,7 +100,7 @@
   padding: 0 8px 0 12px;
   background: var(--panel);
   border: 1px solid var(--line);
-  font: 400 12px var(--f-mono);
+  font: 500 12px var(--f-mono);
   color: var(--mute);
 }
 .ok-search-btn:hover { border-color: var(--ink); }
@@ -126,8 +122,9 @@
 }
 
 @media (max-width: 899px) {
-  .ok-nav { display: none; }
-  .ok-brand__ver { display: none; }
+  .ok-nav, .ok-search-btn .ok-kbd { display: none; }
+  .ok-nav + .ok-header__tools { margin-left: auto; }
+  .ok-search-btn { padding: 0 12px; }
 }
 
 /* Command palette */
@@ -141,7 +138,7 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 12vh 16px 0;
+  padding: 12svh 16px 0;
   color: var(--ink);
 }
 .ok-palette__panel {
@@ -149,37 +146,35 @@
   max-width: 640px;
   background: var(--panel);
   border: 1px solid var(--line);
-  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .5);
+  box-shadow: 0 40px 80px -20px var(--shadow);
 }
 .ok-palette__bar { display: flex; align-items: center; gap: 14px; padding: 0 16px; height: 64px; border-bottom: 1px solid var(--line); }
-.ok-palette__badge { font: 500 10px var(--f-mono); padding: 4px 6px; background: var(--accent); color: var(--acc-ink); }
+/* One ring for the whole bar instead of the bare input */
+.ok-palette__input:focus-visible { outline: none; }
+.ok-palette__bar:focus-within { outline: 2px solid var(--acc-text); outline-offset: -2px; }
+.ok-palette__badge { font: 500 11px var(--f-mono); padding: 4px 6px; background: var(--accent); color: var(--acc-ink); }
 .ok-palette__input {
   flex: 1;
   min-width: 0;
   height: 100%;
   border: 0;
-  outline: none;
   background: transparent;
   color: var(--ink);
   font: 500 20px var(--f-sans);
 }
-.ok-palette__list { max-height: 50vh; overflow: auto; padding: 6px; }
+.ok-palette__list { max-height: 50svh; overflow: auto; padding: 6px; }
 .ok-palette__opt { display: flex; align-items: center; gap: 14px; padding: 12px; cursor: pointer; }
 .ok-palette__opt[aria-selected='true'] { background: var(--accent); color: var(--acc-ink); }
-.ok-palette__code { font: 500 10px var(--f-mono); width: 64px; opacity: .7; }
 .ok-palette__name { flex: 1; font: 800 22px/1 var(--f-display); text-transform: uppercase; }
-.ok-palette__cat { font: 500 10px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
-.ok-palette__empty { padding: 28px 12px; font: 400 13px var(--f-mono); color: var(--mute); }
+.ok-palette__cat { font: 500 14px var(--f-sans); opacity: .7; }
+.ok-palette__empty { padding: 28px 12px; font: 500 13px var(--f-mono); color: var(--mute); }
 .ok-palette__empty a { color: var(--acc-text); }
 .ok-palette__foot {
   display: flex;
   gap: 18px;
   padding: 10px 16px;
-  border-top: 1px solid var(--line);
-  font: 400 10px var(--f-mono);
+  font: 500 13px var(--f-sans);
   color: var(--mute);
-  letter-spacing: .06em;
-  text-transform: uppercase;
 }
 
 /* Footer */

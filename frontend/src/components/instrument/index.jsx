@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { retryServer, useServer } from '@/lib/api'
+import { parseNumber } from '@/lib/number'
 import { countTo, scramble, ScrollTrigger } from '@/lib/motion'
 
 /* Form controls for the input panel ─────────────────────────── */
@@ -55,7 +57,7 @@ export function Toggle({ label, sample, on, onChange }) {
 
 // Text input with prefix/suffix plus a range slider bound to the same value.
 export function NumberField({ id, label, hint, value, onChange, min, max, step, prefix, suffix }) {
-  const n = parseFloat(String(value).replace(/,/g, ''))
+  const n = parseNumber(value)
   return (
     <Field label={label} aside={hint} htmlFor={id}>
       <div className="tl-num">
@@ -70,73 +72,133 @@ export function NumberField({ id, label, hint, value, onChange, min, max, step, 
 
 /* Output readouts ────────────────────────────────────────────── */
 
+// The output is a live region, so screen readers get the final text only, not
+// every frame of the animation.
+function Readout({ animated, text, className, style }) {
+  return (
+    <span className={className} style={style}>
+      <span ref={animated} aria-hidden="true" />
+      <span className="ok-sr-only">{text}</span>
+    </span>
+  )
+}
+
 // Number that counts from its previous value to the new one.
 export function CountUp({ value, format, className, style }) {
   const el = useRef(null)
   useEffect(() => { countTo(el.current, value, format) }, [value, format])
-  return <span ref={el} className={className} style={style} />
+  return <Readout animated={el} text={isFinite(value) ? format(value) : '—'} className={className} style={style} />
 }
 
 // Text that decodes through random glyphs whenever it changes.
 export function Scramble({ text, dur = 700, className, style }) {
   const el = useRef(null)
   useEffect(() => { scramble(el.current, text, dur) }, [text, dur])
-  return <span ref={el} className={className} style={style} />
+  return <Readout animated={el} text={text} className={className} style={style} />
 }
 
 /* Actions ────────────────────────────────────────────────────── */
 
-// Output-panel button that briefly confirms ("Copied ✓") after running.
-export function ActionButton({ label, done, onClick, primary, disabled, small }) {
-  const doneLabel = done || (label.startsWith('Copy') ? 'Copied ✓' : 'Done ✓')
-  const [flash, setFlash] = useState(false)
+// True while the output is hidden or belongs to an older input.
+const OutdatedContext = createContext(false)
+
+// Output-panel button that briefly confirms ("Copied ✓") after running, or says
+// that it failed when onClick returns false. It is
+// disabled while the result is outdated; pass `always` if it does not use the result.
+export function ActionButton({ label, done, onClick, primary, disabled, small, always }) {
+  const outdated = useContext(OutdatedContext)
+  const copies = label.startsWith('Copy')
+  const doneLabel = done || (copies ? 'Copied ✓' : 'Done ✓')
+  const [flash, setFlash] = useState(null) // 'done' | 'failed'
   const t = useRef(null)
   useEffect(() => () => clearTimeout(t.current), [])
   const run = async () => {
     const ok = await onClick()
-    if (ok === false) return
-    setFlash(true)
+    setFlash(ok === false ? 'failed' : 'done')
     clearTimeout(t.current)
-    t.current = setTimeout(() => setFlash(false), 1500)
+    t.current = setTimeout(() => setFlash(null), 1500)
   }
-  const cls = ['tl-act', primary && 'tl-act--primary', flash && 'tl-act--done', small && 'tl-act--small'].filter(Boolean).join(' ')
+  const cls = ['tl-act', primary && 'tl-act--primary', flash === 'done' && 'tl-act--done', small && 'tl-act--small'].filter(Boolean).join(' ')
   return (
-    <button type="button" className={cls} onClick={run} disabled={disabled} data-magnetic={small ? undefined : ''}>
-      {flash ? doneLabel : label}
+    <button type="button" className={cls} onClick={run} disabled={disabled || (outdated && !always)} data-magnetic={small ? undefined : ''}>
+      {flash === 'done' ? doneLabel : flash ? (copies ? 'Copy failed' : 'Failed') : label}
     </button>
   )
 }
 
 /* Layout ─────────────────────────────────────────────────────── */
 
-// Input column + sticky live output panel, with actions under the output.
-export function ToolFrame({ code, inputs, output, actions, error, busy, after }) {
-  // Tools load lazily, after the page measured its scroll triggers.
-  useLayoutEffect(() => { ScrollTrigger.refresh() }, [])
+const WAKE_BLOCKS = 60
+
+// Covers the output while the sleeping API host starts: one block per second,
+// with a sweep running over the blocks still to come. The copy stays neutral on
+// purpose: visitors should not have to know about the host.
+function WakePanel({ since }) {
+  const [secs, setSecs] = useState(() => Math.floor((Date.now() - since) / 1000))
+  useEffect(() => {
+    const id = setInterval(() => setSecs(Math.floor((Date.now() - since) / 1000)), 1000)
+    return () => clearInterval(id)
+  }, [since])
 
   return (
-    <>
+    <div className="tl-wake">
+      <div className="tl-wake__grid" aria-hidden="true">
+        {Array.from({ length: WAKE_BLOCKS }, (_, i) => (
+          <i key={i} className={i < Math.min(secs, WAKE_BLOCKS - 1) ? 'on' : ''} style={{ animationDelay: `${(i % 15 + Math.floor(i / 15)) * 80}ms` }} />
+        ))}
+      </div>
+      <strong>Hold tight</strong>
+      <p>{secs < WAKE_BLOCKS ? 'Getting things ready for you. This can take up to a minute.' : 'Still working on it. Thanks for waiting.'}</p>
+    </div>
+  )
+}
+
+function DownPanel() {
+  return (
+    <div className="tl-wake">
+      <strong>That took too long</strong>
+      <p>We couldn’t get your result. Check your connection, then try again.</p>
+      <button type="button" className="tl-act tl-act--primary" onClick={retryServer}>Try again</button>
+    </div>
+  )
+}
+
+// Input column + sticky live output panel, with actions under the output.
+// `retry` (from useLiveApi) adds a "Try again" button under the error.
+export function ToolFrame({ inputs, output, actions, error, retry, busy, after }) {
+  // Tools load lazily, after the page measured its scroll triggers.
+  useLayoutEffect(() => { ScrollTrigger.refresh() }, [])
+  const { status, since } = useServer()
+  const waiting = status === 'waking' || status === 'down'
+
+  return (
+    <OutdatedContext.Provider value={waiting || !!busy}>
       <section className="tl-frame">
         <div className="tl-in">
-          <div className="tl-in__head ok-label"><span>Input</span><span>{code}/IN</span></div>
           {inputs}
         </div>
         <div className="tl-out">
           <div className="tl-out__head">
-            <span><span className={`tl-out__dot${busy ? ' is-busy' : ''}`} />Output · live</span>
-            <span>{code}/OUT</span>
+            <span>Result</span>
+            {busy && !waiting && <span className="tl-out__dot" />}
           </div>
-          <div className="tl-out__body" aria-live="polite">
+          <div className={`tl-out__body${waiting ? ' is-waiting' : ''}`} aria-live="polite">
+            {status === 'waking' && <WakePanel since={since} />}
+            {status === 'down' && <DownPanel />}
             {output}
-            {error && <div className="tl-err" role="alert">{error}</div>}
+            {error && !waiting && (
+              <div className="tl-err" role="alert">
+                {error}
+                {retry && <button type="button" className="tl-act tl-act--small" onClick={retry}>Try again</button>}
+              </div>
+            )}
           </div>
           <div className="tl-out__actions">
             {actions}
-            <span className="tl-out__note">Computed by the OmniKit API</span>
           </div>
         </div>
       </section>
       {after}
-    </>
+    </OutdatedContext.Provider>
   )
 }

@@ -1,13 +1,17 @@
+import logging
 import os
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from routers import calculators, converters, generators
+from tools.errors import ToolInputError
 
 load_dotenv()
+logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -32,6 +36,21 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Input a tool cannot handle is a 422 with a reason. Left unhandled it becomes a
+# 500 without CORS headers, which browsers report as a network failure. Any other
+# exception is a bug: it stays a 500, with its traceback in the log.
+@app.exception_handler(ToolInputError)
+async def invalid_input(request: Request, exc: ToolInputError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+@app.exception_handler(ArithmeticError)
+async def out_of_range(request: Request, exc: ArithmeticError):
+    logger.warning("Out of range: %s", request.url.path, exc_info=exc)
+    return JSONResponse(
+        status_code=422,
+        content={"detail": "These numbers are too large or too small to calculate."},
+    )
 
 # Register routers
 app.include_router(generators.router, prefix="/api/generators", tags=["Generators"])

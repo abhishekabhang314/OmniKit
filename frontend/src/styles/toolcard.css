@@ -1,0 +1,14 @@
+/* ── Tool card (home index, related tools) ─────────────────── */
+
+.tool-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.tool-card {
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px;
+  background: var(--panel);
+}
+.tool-card__abbr { font: 900 128px/.8 var(--f-display); letter-spacing: -.03em; }
+.tool-card__name { display: block; font: 800 36px/.9 var(--f-display); text-transform: uppercase; margin-bottom: 10px; }
+.tool-card__desc { display: block; font-size: 15px; line-height: 1.45; color: var(--mute); }

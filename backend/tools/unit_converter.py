@@ -1,7 +1,12 @@
 """Unit Converter — uses the `pint` library for unit conversions."""
 
+import math
+
 from pint import UnitRegistry
+from pint.errors import PintError
 from pydantic import BaseModel
+
+from tools.errors import ToolInputError
 
 ureg = UnitRegistry()
 
@@ -28,9 +33,14 @@ def convert_unit(request: UnitConvertRequest) -> UnitConvertResponse:
     """Convert a value from one unit to another using pint."""
     # Quantity() rather than value * unit: multiplying an offset unit such as
     # celsius raises OffsetUnitCalculusError.
-    quantity = ureg.Quantity(request.value, request.from_unit)
-    converted = quantity.to(request.to_unit)
+    try:
+        quantity = ureg.Quantity(request.value, request.from_unit)
+        converted = quantity.to(request.to_unit)
+    except PintError as e:
+        raise ToolInputError(str(e)) from e
     result = round(converted.magnitude, 6)
+    if not math.isfinite(result):
+        raise OverflowError("result is not finite")
 
     return UnitConvertResponse(
         result=result,

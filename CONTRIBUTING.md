@@ -73,7 +73,7 @@ Frontend available at: `http://localhost:5173`
 
 ## Adding a New Tool
 
-Every tool requires exactly **3 changes**:
+Every tool needs these steps:
 
 ### Step 1 — Python Logic (`backend/tools/`)
 
@@ -168,6 +168,15 @@ pytest tests/ -v
 
 Create `frontend/src/tools/YourToolName.jsx`. See the [Tool Developer Guide](docs/TOOL_DEVELOPER_GUIDE.md) for the component template.
 
+### Step 6 — Keep it on the first screen
+
+Nobody should have to scroll to get a result. When a tool page opens, **the result and its buttons (Copy, Download, Regenerate…) must be visible without scrolling**. Scrolling is for discovering more tools.
+
+- Build on `ToolFrame` and pass your buttons through its `actions` prop. It sizes the result to the window and docks the buttons at the bottom of the screen when space is tight.
+- Keep the result compact. Size large numbers, images and previews with `svh` as well as `vw`, and give long lists a `max-height` with their own scroll.
+- Put long extras (tables, schedules, explanations) in the `after` prop, below the tool.
+- Check your tool at **1366×650** (a small laptop) and **390×760** (a phone) before opening a PR.
+
 ---
 
 ## Branch & Commit Conventions
@@ -214,6 +223,7 @@ PRs are reviewed for:
 - ✅ Edge cases handled (empty input, invalid values)
 - ✅ Uses a well-known Python library (no reinventing)
 - ✅ Registered in `tools.json` correctly
+- ✅ Result and buttons visible without scrolling at 1366×650 and 390×760
 - ✅ Tests included and passing
 - ✅ No breaking changes to existing tools
 - ✅ Code is readable and has comments where needed

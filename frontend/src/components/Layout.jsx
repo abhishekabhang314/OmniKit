@@ -5,6 +5,7 @@ import Footer from './Footer'
 import CommandPalette from './CommandPalette'
 import { ShellContext } from '@/context/ShellContext'
 import { coverThen, getLenis, liftCurtain, registerCurtain, setupPointer, startSmoothScroll, ScrollTrigger } from '@/lib/motion'
+import { serverReady } from '@/lib/api'
 import '@/styles/shell.css'
 
 export default function Layout() {
@@ -20,6 +21,9 @@ export default function Layout() {
     const fallback = setTimeout(liftCurtain, 5000)
     return () => { clearTimeout(fallback); stopPointer(); stopScroll() }
   }, [])
+
+  // The free API host sleeps when idle; start waking it before a tool needs it.
+  useEffect(() => { serverReady().catch(() => {}) }, [])
 
   // Back/forward navigation skips the curtain, so reset scroll here too.
   useLayoutEffect(() => {
@@ -54,8 +58,7 @@ export default function Layout() {
         {/* A ref callback attaches before the page's layout effects run, so the
             first page can wipe the curtain away. */}
         <div ref={registerCurtain} className="ok-curtain" aria-hidden="true">
-          <span data-curtain-label="">OmniKit / calibrating</span>
-          <span>Index {new Date().getFullYear()}</span>
+          <span data-curtain-label="">OmniKit</span>
         </div>
         <div className="ok-grain" aria-hidden="true" />
         <div ref={cursor} className="ok-cursor" aria-hidden="true">

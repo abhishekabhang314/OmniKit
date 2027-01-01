@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import OkLink from '@/components/OkLink'
 import NotFoundPage from '@/pages/NotFoundPage'
 import { usePageMotion } from '@/hooks/usePageMotion'
-import { categories, categoryCount, chapterColors, NEW_TOOL_URL } from '@/lib/catalog'
+import { categories, chapterColors, NEW_TOOL_URL } from '@/lib/catalog'
 import '@/styles/category.css'
 
 // Bento rhythm across the 12-column grid.
@@ -61,14 +61,13 @@ function Category({ idx }) {
       <section className="ct-hero" style={{ background: colors.bg, color: colors.fg }}>
         <div className="ct-hero__meta" data-intro="">
           <nav className="ct-crumbs" aria-label="Breadcrumb">
-            <OkLink to="/" label="OmniKit — Index">OmniKit</OkLink>
+            <OkLink to="/" label="OmniKit">OmniKit</OkLink>
             <span>/</span>
             <span aria-current="page">{cat.name}</span>
           </nav>
-          <span>Chapter {cat.n} of {categoryCount} · {cat.count} tools</span>
         </div>
         <div className="ct-hero__body">
-          <div className="ct-hero__num" aria-hidden="true" data-depth="-2">{cat.n}</div>
+          <div className="ct-hero__num" aria-hidden="true" data-depth="-2">{cat.tools.length}</div>
           <div className="ct-hero__copy">
             <h1 data-split="intro">{cat.name}</h1>
             <p data-intro="">{cat.blurb}</p>
@@ -77,27 +76,25 @@ function Category({ idx }) {
         <div className="ct-tabs" data-intro="">
           {categories.map(c => (
             <OkLink key={c.id} to={c.href} label={c.navLabel} aria-current={c.id === cat.id ? 'page' : undefined}>
-              {c.n} {c.name}
+              {c.name}
             </OkLink>
           ))}
         </div>
       </section>
 
       <section className="ct-grid-wrap">
-        <div className="ct-grid-head ok-label"><span>§ {cat.n} / All tools</span><span>Sorted as in tools.json</span></div>
         <div className="ct-grid">
           {cells.map(({ tool: t, span, big }) => (
             <OkLink
               key={t.id}
               to={t.href}
               label={t.navLabel}
-              className={`ct-cell ok-spot${big ? ' ct-cell--big' : ''}`}
+              className={`ct-cell ok-card ok-spot${big ? ' ct-cell--big' : ''}`}
               style={{ gridColumn: `span ${span}` }}
               data-batch=""
               data-tilt=""
               data-cursor-label="Open tool"
             >
-              <span className="ct-cell__top"><span>{t.code}</span><span>{t.isNew ? `New · ${t.tags.length} tags` : t.tagLine}</span></span>
               <span className="ct-cell__preview" data-depth="1.2" aria-hidden="true"><Preview tool={t} /></span>
               <span className="ct-cell__foot">
                 <span className="ct-cell__text">
@@ -108,13 +105,12 @@ function Category({ idx }) {
               </span>
             </OkLink>
           ))}
-          <OkLink to={NEW_TOOL_URL} className="ct-cell ct-cell--propose" style={{ gridColumn: `span ${proposeSpan}` }} data-batch="" data-cursor-label="GitHub">
-            <span className="ct-cell__top"><span>TOOL/NEW</span><span>Open to contributors</span></span>
+          <OkLink to={NEW_TOOL_URL} className="ct-cell ct-cell--propose ok-card" style={{ gridColumn: `span ${proposeSpan}` }} data-batch="" data-cursor-label="GitHub">
             <span className="ct-cell__plus" aria-hidden="true">+</span>
             <span className="ct-cell__foot">
               <span className="ct-cell__text">
                 <span className="ct-cell__name">Propose a {cat.name.replace(/s$/, '').toLowerCase()}</span>
-                <span className="ct-cell__desc">Add an entry to tools.json, a route and an endpoint, then open a pull request.</span>
+                <span className="ct-cell__desc">Something missing? Open an issue on GitHub and describe it.</span>
               </span>
               <span className="ct-cell__go">↗</span>
             </span>
@@ -122,8 +118,8 @@ function Category({ idx }) {
         </div>
       </section>
 
-      <OkLink to={next.href} label={next.navLabel} className="ct-next" style={{ background: nextColors.bg, color: nextColors.fg }} data-cursor-label="Next chapter">
-        <span className="ct-next__meta"><span>Next chapter</span><span>{next.n} / {categoryCount} · {next.count} tools</span></span>
+      <OkLink to={next.href} label={next.navLabel} className="ct-next" style={{ background: nextColors.bg, color: nextColors.fg }} data-cursor-label="Next">
+        <span className="ct-next__meta">Next category</span>
         <span className="ct-next__name" data-split="scroll">{next.name} →</span>
       </OkLink>
     </div>

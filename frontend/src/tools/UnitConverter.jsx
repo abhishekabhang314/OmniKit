@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ActionButton, Chips, CountUp, Field, Segmented, ToolFrame } from '@/components/instrument'
 import { useLiveApi } from '@/hooks/useLiveApi'
 import { copyText } from '@/lib/output'
+import { parseNumber } from '@/lib/number'
 
 // [pint unit sent to the API, chip label, full name]
 const QUANTITIES = {
@@ -46,7 +47,7 @@ const fmtNum = v => {
   return v.toLocaleString('en-US', { maximumFractionDigits: a >= 1000 ? 2 : a >= 1 ? 4 : 6 })
 }
 
-export default function UnitConverter({ tool }) {
+export default function UnitConverter() {
   const [type, setType] = useState('length')
   const [value, setValue] = useState('100')
   const [from, setFrom] = useState('kilometer')
@@ -54,10 +55,10 @@ export default function UnitConverter({ tool }) {
 
   const Q = QUANTITIES[type]
   const unit = id => Q.units.find(u => u[0] === id) || [id, id, id]
-  const num = parseFloat(value.replace(/,/g, ''))
+  const num = parseNumber(value)
   const valid = isFinite(num)
 
-  const { data, error, loading } = useLiveApi('/api/converters/unit', { value: num, from_unit: from, to_unit: to }, { enabled: valid })
+  const { data, error, retry, loading } = useLiveApi('/api/converters/unit', { value: num, from_unit: from, to_unit: to }, { enabled: valid })
   const result = valid && data && data.from_unit === from && data.to_unit === to ? data.result : NaN
 
   const pickType = t => {
@@ -95,10 +96,10 @@ export default function UnitConverter({ tool }) {
 
   const actions = (
     <>
-      <ActionButton primary label="Copy" disabled={!isFinite(result)} onClick={() => copyText(`${fmtNum(result)} ${unit(to)[1]}`)} />
-      <ActionButton label="Swap ⇄" done="Swapped ✓" onClick={swap} />
+      <ActionButton primary label="Copy" disabled={!isFinite(result)} onClick={() => copyText(String(result))} />
+      <ActionButton label="Swap ⇄" done="Swapped ✓" always onClick={swap} />
     </>
   )
 
-  return <ToolFrame code={tool.code} inputs={inputs} output={output} actions={actions} error={valid ? error : 'Enter a number to convert.'} busy={loading} />
+  return <ToolFrame inputs={inputs} output={output} actions={actions} error={valid ? error : 'Enter a number to convert.'} retry={retry} busy={loading} />
 }
