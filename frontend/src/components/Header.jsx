@@ -69,7 +69,7 @@ export default function Header() {
 function Brand() {
   return (
     <>
-      <span className="ok-brand__mark" />
+      <img className="ok-brand__mark" src="/favicon.svg" alt="" />
       <span className="ok-brand__name">OmniKit</span>
     </>
   )

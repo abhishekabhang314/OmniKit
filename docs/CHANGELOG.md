@@ -26,7 +26,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
   while the sleeping API host starts
 - Cards press in when clicked, and their outlined letters fill on hover; the home
   page's tool index now uses the same cards as the tool pages
-- Social sharing tags, a preview image and a small favicon
+- New axe icon, social sharing tags and a preview image
 
 ### Fixed
 - Jittery home page scroll: the featured cards bypassed smooth scrolling, the

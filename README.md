@@ -1,194 +1,124 @@
-# 🧰 OmniKit
+<div align="center">
 
-[![Contributors](https://img.shields.io/github/contributors/abhishekabhang314/OmniKit)](https://github.com/abhishekabhang314/OmniKit/graphs/contributors)
-[![Open Issues](https://img.shields.io/github/issues/abhishekabhang314/OmniKit)](https://github.com/abhishekabhang314/OmniKit/issues)
-[![Stars](https://img.shields.io/github/stars/abhishekabhang314/OmniKit)](https://github.com/abhishekabhang314/OmniKit/stargazers)
+<a href="https://omni-kit-tools.vercel.app"><img src="frontend/public/favicon.svg" width="88" alt="OmniKit icon"></a>
 
-> A community-built collection of everyday utility tools — QR generators, converters, calculators, and more. Free, fast, and open source.
+# OmniKit
 
-[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Python](https://img.shields.io/badge/Python-3.11+-yellow.svg)](https://python.org)
-[![React](https://img.shields.io/badge/React-18+-61DAFB.svg)](https://react.dev)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688.svg)](https://fastapi.tiangolo.com)
+**Every tool you reach for, in one kit.**<br>
+QR codes, passwords, conversions and calculators. Free, open source, no sign-up.
 
----
+### [Open OmniKit →](https://omni-kit-tools.vercel.app)
 
-## 📖 Table of Contents
+[![MIT License](https://img.shields.io/badge/license-MIT-C8F23A.svg)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-C8F23A.svg)](CONTRIBUTING.md)
+[![Contributors](https://img.shields.io/github/contributors/abhishekabhang314/OmniKit?color=C8F23A)](https://github.com/abhishekabhang314/OmniKit/graphs/contributors)
+[![Open Issues](https://img.shields.io/github/issues/abhishekabhang314/OmniKit?color=C8F23A)](https://github.com/abhishekabhang314/OmniKit/issues)
+[![Stars](https://img.shields.io/github/stars/abhishekabhang314/OmniKit?color=C8F23A)](https://github.com/abhishekabhang314/OmniKit/stargazers)
 
-- [About](#about)
-- [Available Tools](#available-tools)
-- [Architecture](#architecture)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Adding a New Tool](#adding-a-new-tool)
-- [Testing](#testing)
-- [Contributing](#contributing)
-- [License](#license)
+<a href="https://omni-kit-tools.vercel.app"><img src="docs/images/omnikit-demo.gif" width="880" alt="Opening the QR code tool, typing a message, then searching for the EMI calculator"></a>
 
----
+</div>
 
-## 🌐 Live
+## Tools
 
-| | URL |
+Click a tool to use it now.
+
+| Tool | What it does |
 |---|---|
-| Frontend | https://omni-kit-tools.vercel.app |
-| API | https://omnikit.onrender.com |
+| [**QR Code**](https://omni-kit-tools.vercel.app/generators/qr-code-generator) | Turns a link or text into a QR code you can download or copy |
+| [**Password**](https://omni-kit-tools.vercel.app/generators/password-generator) | Makes strong random passwords with the length and characters you choose |
+| [**UUID**](https://omni-kit-tools.vercel.app/generators/uuid-generator) | Makes random IDs (v4) for databases and APIs, up to 25 at once |
+| [**Units**](https://omni-kit-tools.vercel.app/converters/unit-converter) | Converts length, weight, temperature, speed and area |
+| [**Colour**](https://omni-kit-tools.vercel.app/converters/color-converter) | Converts between HEX, RGB and HSL, and shows the contrast |
+| [**EMI**](https://omni-kit-tools.vercel.app/calculators/emi-calculator) | Works out loan payments, total interest and the full schedule |
+| [**BMI**](https://omni-kit-tools.vercel.app/calculators/bmi-calculator) | Works out body mass index, in metric or imperial |
+| [**Age**](https://omni-kit-tools.vercel.app/calculators/age-calculator) | Gives your exact age and counts down to your next birthday |
 
----
+**Good to know**
 
-## About
+- Results update as you type. There is no "Calculate" button.
+- Press <kbd>Ctrl</kbd> + <kbd>K</kbd> or <kbd>/</kbd> to jump to any tool.
+- The first result can take up to a minute after a quiet period, while the free host starts up.
 
-**OmniKit** is an open-source, community-driven platform for everyday utility tools. Instead of Googling a different website for every small task, OmniKit brings them all together in one clean, fast, and unified interface.
+Missing something? [Suggest a tool](https://github.com/abhishekabhang314/OmniKit/issues) or [build it](#add-a-tool).
 
-Every tool runs on a **FastAPI Python backend** (where the core logic lives) combined with a highly responsive **Vite + React frontend**. Tools are registered dynamically in a central `tools.json` manifest.
+## Run it on your computer
 
----
+You need [Git](https://git-scm.com), [Python 3.11+](https://python.org) and [Node.js 20.19+ or 22.12+](https://nodejs.org).
 
-## Available Tools
+**1. Get the code**
 
-OmniKit currently includes the following tools, categorized for ease of use:
-
-### ⚡ Generators
-- **QR Code Generator:** Generate QR codes from any URL or text instantly.
-- **Password Generator:** Generate strong, random passwords with custom rules (length, casing, symbols).
-- **UUID Generator:** Generate completely random UUIDs (v4) for use in databases and APIs.
-
-### 🔄 Converters
-- **Unit Converter:** Convert between length, weight, temperature, and speed units.
-- **Color Converter:** Convert colors interchangeably between HEX, RGB, and HSL formats.
-
-### 🧮 Calculators
-- **EMI Calculator:** Calculate loan EMI, total interest, and generate a full repayment schedule.
-- **BMI Calculator:** Calculate your Body Mass Index and identify your health category.
-- **Age Calculator:** Calculate exact age in years, months, and days from a given birth date.
-
----
-
-## Architecture
-
-OmniKit follows a strict separation of concerns, ensuring that business logic is cleanly isolated from the user interface:
-
-```text
-OmniKit/
-├── backend/                  # FastAPI Python backend
-│   ├── main.py               # App entry point
-│   ├── routers/              # One router per tool category (generators, calculators, etc.)
-│   ├── tools/                # Pure Python logic per tool
-│   ├── tests/                # Pytest test suite
-│   └── requirements.txt
-│
-├── frontend/                 # Vite + React frontend
-│   ├── src/
-│   │   ├── registry/         # tools.json — Single source of truth for dynamic routing
-│   │   ├── components/       # Shell (Header, CommandPalette, Footer) + instrument kit
-│   │   ├── tools/            # One React component per tool
-│   │   └── pages/            # Route-level pages
-│   ├── index.html
-│   ├── vite.config.js
-│   └── package.json
-```
-
-1. **Backend Layer:** Tools are encapsulated as pure Python functions in `backend/tools/`. These are exposed via categorized FastAPI routers in `backend/routers/`.
-2. **Frontend Layer:** The React app handles the presentation. It fetches the manifest (`tools.json`) to dynamically construct the navigation and tool grids.
-3. **Communication:** The frontend communicates with the backend via REST API calls to process inputs and return calculated outputs.
-
----
-
-## Tech Stack
-
-| Layer | Technology | Purpose |
-|---|---|---|
-| Frontend | Vite + React 19 | UI framework |
-| Styling | CSS design tokens | Dark/light "Instrument" theme |
-| Motion | GSAP + Lenis | Scroll choreography & smooth scrolling |
-| Routing | React Router v7 | Client-side routing |
-| Backend | FastAPI | Python API framework |
-| Validation | Pydantic v2 | Request/response schemas |
-| Testing (BE) | Pytest | Backend unit tests |
-| Testing (FE) | Vitest | Frontend unit tests |
-| CI/CD | GitHub Actions | Automated checks & deploy |
-
----
-
-## Getting Started
-
-### Prerequisites
-- **Python 3.11+**
-- **Node.js 18+**
-- **Git**
-
-### Installation
-
-Clone the repository to your local machine:
-```cmd
+```bash
 git clone https://github.com/abhishekabhang314/OmniKit.git
 cd OmniKit
 ```
 
-#### 1. Start the Backend
-The backend utilizes Python and FastAPI. We recommend using a virtual environment.
+**2. Start the backend**
 
-```cmd
+```bash
 cd backend
 python -m venv venv
-venv\Scripts\activate   # On Mac/Linux use: source venv/bin/activate
+venv\Scripts\activate        # macOS or Linux: source venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --reload
 ```
-*The backend API will be running at `http://localhost:8000`.*
 
-#### 2. Start the Frontend
-In a new terminal window, navigate to the frontend directory:
+**3. Start the frontend** in a second terminal
 
-```cmd
+```bash
 cd frontend
 npm install
 npm run dev
 ```
-*The frontend will be running at `http://localhost:5173`.*
 
-> **Tip:** If you are on Windows, you can simply run the `dev.bat` script in the root directory to start both the frontend and backend simultaneously!
+Open **http://localhost:5173**. The API runs on http://localhost:8000, with interactive docs at http://localhost:8000/docs.
 
----
+<details>
+<summary>Something not working?</summary>
 
-## Adding a New Tool
+- **Tools keep saying "Hold tight":** check that the backend is running on port 8000.
+- **The backend is running but tools still fail:** open the site at exactly `http://localhost:5173`. The backend refuses other addresses unless they are in `ALLOWED_ORIGINS`.
+- **Using `dev.bat` on Windows:** it starts both servers, but expects the Python environment in a `py_venv` folder next to the project folder, not in `backend/venv`.
 
-OmniKit is built to be highly extensible. To add a new tool, follow these 3 steps:
+</details>
 
-1. **Backend Logic (`backend/tools/`):** Create a new Python file for your logic and define your Pydantic request/response models. Hook it up to the appropriate router in `backend/routers/`.
-2. **Frontend UI (`frontend/src/tools/`):** Create a React component for the user interface. It should send requests to your new FastAPI endpoint.
-3. **Register the Tool (`frontend/src/registry/tools.json`):** Add an entry to the JSON manifest containing the `id`, `name`, `description`, `category`, and `route`. The application will dynamically handle the rest.
+## Add a tool
 
----
+A tool is one Python function, one API route, one React component and one entry in `tools.json`. The site builds its menus, search and pages from that entry.
 
-## Testing
+1. Read the [Contributing Guide](CONTRIBUTING.md) for the steps and rules.
+2. Use the [Tool Developer Guide](docs/TOOL_DEVELOPER_GUIDE.md) for ready-made inputs, results and buttons.
+3. Open a pull request.
 
-The backend includes a comprehensive test suite using `pytest`.
+Run the tests before you do:
 
-```cmd
+```bash
 cd backend
-venv\Scripts\activate
+pip install -r requirements-dev.txt
 pytest
+
+cd ../frontend
+npm test
+npm run build
 ```
 
----
+## How it works
 
-## Contributing
+The **React 19** site (Vite, GSAP, Lenis) sends your input to a **FastAPI** backend, which does the calculation in plain Python and sends back the result. The site is hosted on Vercel and the API on Render.
 
-We welcome contributions of all kinds, especially new tools! 
+```text
+backend/
+  tools/       one Python file per tool
+  routers/     API routes by category
+  tests/
+frontend/src/
+  registry/    tools.json, the list of tools
+  tools/       one React component per tool
+  components/  shared layout and controls
+```
 
-Please read the [Contributing Guide](CONTRIBUTING.md) before opening a Pull Request.
-
-1. Fork the repo
-2. Create a new branch (`git checkout -b feature/amazing-tool`)
-3. Make your changes (add logic, UI, and registry entry)
-4. Commit your changes (`git commit -m 'Add Amazing Tool'`)
-5. Push to the branch (`git push origin feature/amazing-tool`)
-6. Open a Pull Request using the provided template
-
----
+More in the [architecture overview](docs/ARCHITECTURE.md) and the [changelog](docs/CHANGELOG.md).
 
 ## License
 
-This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for more information.
+[MIT](LICENSE). Free to use, change and share.
