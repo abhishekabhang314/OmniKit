@@ -2,12 +2,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ActionButton, CountUp, Field, NumberField, Segmented, ToolFrame } from '@/components/instrument'
 import { useLiveApi } from '@/hooks/useLiveApi'
 import { copyText } from '@/lib/output'
+import { parseNumber as num } from '@/lib/number'
 import { gsap, reduceMotion, ScrollTrigger } from '@/lib/motion'
 
 const CURRENCIES = ['₹', '$', '€', '£'].map(v => ({ value: v, label: v }))
-const num = s => parseFloat(String(s).replace(/,/g, ''))
 
-export default function EMICalculator({ tool }) {
+export default function EMICalculator() {
   const [cur, setCur] = useState('₹')
   const [principal, setPrincipal] = useState('2500000')
   const [rate, setRate] = useState('8.5')
@@ -17,11 +17,14 @@ export default function EMICalculator({ tool }) {
 
   const P = num(principal), R = num(rate), n = Math.round(num(years) * 12)
   const valid = P > 0 && R > 0 && n > 0 && n <= 600
-  const { data, error, loading } = useLiveApi('/api/calculators/emi', { principal: P, annual_rate: R, tenure_months: n }, { enabled: valid })
+  const { data, error, retry, loading } = useLiveApi('/api/calculators/emi', { principal: P, annual_rate: R, tenure_months: n }, { enabled: valid })
   const r = valid ? data : null
 
   const loc = cur === '₹' ? 'en-IN' : 'en-US'
-  const money = useMemo(() => v => cur + Math.round(v).toLocaleString(loc), [cur, loc])
+  const money = useMemo(() => {
+    const digits = cur === '₹' ? 0 : 2 // rupee amounts are shown whole
+    return v => cur + v.toLocaleString(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  }, [cur, loc])
   const share = r ? r.principal / r.total_payment : 0
 
   useLayoutEffect(() => {
@@ -42,7 +45,7 @@ export default function EMICalculator({ tool }) {
 
   const output = (
     <>
-      <div className="tl-cap">Monthly EMI · {valid ? n : '—'} payments</div>
+      <div className="tl-cap">Monthly EMI, {valid ? n : '—'} payments</div>
       <CountUp className="tl-big" value={r ? r.emi : NaN} format={money} />
       <div>
         <div className="tl-share"><div style={{ transform: `scaleX(${share})` }} /></div>
@@ -62,7 +65,7 @@ export default function EMICalculator({ tool }) {
   const actions = (
     <>
       <ActionButton primary label="Copy summary" disabled={!r} onClick={() => copyText(`EMI ${money(r.emi)} × ${n} · interest ${money(r.total_interest)} · total ${money(r.total_payment)}`)} />
-      <ActionButton label={open ? 'Hide schedule' : 'Show schedule'} done={open ? 'Hide schedule' : 'Show schedule'} disabled={!r} onClick={() => setOpen(o => !o)} />
+      <ActionButton label={open ? 'Hide schedule' : 'Show schedule'} done={open ? 'Hide schedule' : 'Show schedule'} always disabled={!r} onClick={() => setOpen(o => !o)} />
     </>
   )
 
@@ -71,7 +74,7 @@ export default function EMICalculator({ tool }) {
       <button type="button" className="tl-sched__toggle" aria-expanded={open} aria-controls="emi-schedule" onClick={() => setOpen(o => !o)}>
         <span className="tl-sched__title">
           <strong>Amortization schedule</strong>
-          <span className="ok-label">{valid ? n : '—'} payments · year rows highlighted</span>
+          <span className="ok-label">{valid ? n : '—'} payments</span>
         </span>
         <span className="tl-sched__btn">{open ? 'Collapse −' : 'Expand +'}</span>
       </button>
@@ -95,11 +98,11 @@ export default function EMICalculator({ tool }) {
 
   return (
     <ToolFrame
-      code={tool.code}
       inputs={inputs}
       output={output}
       actions={actions}
       error={valid ? error : 'Enter a positive amount, rate and tenure (up to 50 years).'}
+      retry={retry}
       busy={loading}
       after={schedule}
     />

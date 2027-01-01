@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { useParams } from 'react-router-dom'
 import OkLink from '@/components/OkLink'
+import ToolCard from '@/components/ToolCard'
 import NotFoundPage from '@/pages/NotFoundPage'
 import { usePageMotion } from '@/hooks/usePageMotion'
 import { findCategory, findTool, tools, CONTRIBUTING_URL } from '@/lib/catalog'
@@ -36,7 +37,7 @@ function Tool({ tool }) {
   return (
     <main ref={root} className="tl-page">
       <nav className="tl-crumbs ok-label" aria-label="Breadcrumb">
-        <OkLink to="/" label="OmniKit — Index">OmniKit</OkLink><span>/</span>
+        <OkLink to="/" label="OmniKit">OmniKit</OkLink><span>/</span>
         <OkLink to={cat.href} label={cat.navLabel}>{cat.name}</OkLink><span>/</span>
         <span aria-current="page">{tool.name}</span>
       </nav>
@@ -44,13 +45,8 @@ function Tool({ tool }) {
       <div className="tl-head">
         <h1 data-split="intro">{tool.name}</h1>
         <div className="tl-head__side" data-intro="">
-          <div className="tl-tags">
-            <OkLink to={cat.href} label={cat.navLabel} className="is-cat">{cat.name}</OkLink>
-            <span>{tool.code}</span>
-            {tool.isNew && <span className="is-new">New</span>}
-          </div>
           <p>{tool.desc}</p>
-          <div className="ok-meta">{tool.route} · {tool.tagLine}</div>
+          {tool.isNew && <span className="tl-new">New</span>}
         </div>
       </div>
 
@@ -69,23 +65,11 @@ function Tool({ tool }) {
       {related.length > 0 && (
         <section className="tl-related">
           <div className="tl-related__head">
-            <div>
-              <div className="ok-label">More in {cat.name}</div>
-              <h2 data-split="scroll">Related tools</h2>
-            </div>
+            <h2 data-split="scroll">More {cat.name}</h2>
             <OkLink to={cat.href} label={cat.navLabel} className="ok-btn ok-btn--quiet" data-magnetic="">All {cat.name} →</OkLink>
           </div>
-          <div className="tl-related__grid">
-            {related.map(t => (
-              <OkLink key={t.id} to={t.href} label={t.navLabel} className="tl-rel ok-spot" data-batch="" data-tilt="" data-cursor-label="Open tool">
-                <span className="tl-rel__top"><span>{t.code}</span><span>{t.catName}</span></span>
-                <span className="tl-rel__abbr ok-outline" data-depth="1" aria-hidden="true">{t.abbr}</span>
-                <span>
-                  <span className="tl-rel__name">{t.name}</span>
-                  <span className="tl-rel__desc">{t.desc}</span>
-                </span>
-              </OkLink>
-            ))}
+          <div className="tool-cards">
+            {related.map(t => <ToolCard key={t.id} tool={t} />)}
           </div>
         </section>
       )}

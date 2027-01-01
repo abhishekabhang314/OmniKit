@@ -5,12 +5,12 @@ import { copyText, downloadBlob } from '@/lib/output'
 
 const COUNTS = [1, 5, 10, 25].map(v => ({ value: v, label: String(v) }))
 
-export default function UUIDGenerator({ tool }) {
+export default function UUIDGenerator() {
   const [count, setCount] = useState(5)
   const [uppercase, setUppercase] = useState(false)
   const [hyphens, setHyphens] = useState(true)
 
-  const { data, error, loading, refresh } = useLiveApi('/api/generators/uuid', { count, uppercase, remove_hyphens: !hyphens }, { delay: 0 })
+  const { data, error, loading, refresh, retry } = useLiveApi('/api/generators/uuid', { count, uppercase, remove_hyphens: !hyphens }, { delay: 0 })
   const list = data?.uuids || []
   const text = list.join('\n')
 
@@ -25,7 +25,7 @@ export default function UUIDGenerator({ tool }) {
           <Toggle label="Hyphens" sample="8-4-4-4-12" on={hyphens} onChange={setHyphens} />
         </div>
       </Field>
-      <p className="tl-note">Version 4 UUIDs from the server’s cryptographic random source.</p>
+      <p className="tl-note">Version 4 UUIDs, made with a secure random generator.</p>
     </>
   )
 
@@ -42,11 +42,11 @@ export default function UUIDGenerator({ tool }) {
 
   const actions = (
     <>
-      <ActionButton primary label="Regenerate ↻" onClick={refresh} />
+      <ActionButton primary always label="Regenerate ↻" onClick={refresh} />
       <ActionButton label="Copy all" disabled={!list.length} onClick={() => copyText(text)} />
       <ActionButton label="Download .txt" disabled={!list.length} onClick={() => downloadBlob(new Blob([text], { type: 'text/plain' }), 'uuids.txt')} />
     </>
   )
 
-  return <ToolFrame code={tool.code} inputs={inputs} output={output} actions={actions} error={error} busy={loading} />
+  return <ToolFrame inputs={inputs} output={output} actions={actions} error={error} retry={retry} busy={loading} />
 }

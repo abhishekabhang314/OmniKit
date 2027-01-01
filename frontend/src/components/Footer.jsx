@@ -10,7 +10,7 @@ export default function Footer() {
       <div className="ok-footer__cols">
         {categories.map(c => (
           <div key={c.id} className="ok-footer__col">
-            <OkLink to={c.href} label={c.navLabel} className="ok-label">{c.n} / {c.name}</OkLink>
+            <OkLink to={c.href} label={c.navLabel} className="ok-label">{c.name}</OkLink>
             <div className="ok-footer__links">
               {c.tools.map(t => <OkLink key={t.id} to={t.href} label={t.navLabel}>{t.name}</OkLink>)}
             </div>
@@ -26,7 +26,7 @@ export default function Footer() {
         </div>
         <div className="ok-footer__end">
           <button type="button" onClick={toggleTheme}>Switch to {theme === 'dark' ? 'light' : 'dark'}</button>
-          <span className="ok-meta">© {new Date().getFullYear()} OmniKit contributors · MIT</span>
+          <span className="ok-meta">© {new Date().getFullYear()} OmniKit contributors, MIT licence</span>
         </div>
       </div>
       <div className="ok-footer__word" aria-hidden="true">OmniKit</div>

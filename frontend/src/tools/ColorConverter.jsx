@@ -15,16 +15,17 @@ function luminance(hex) {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
 }
 
-export default function ColorConverter({ tool }) {
+export default function ColorConverter() {
   const [input, setInput] = useState('#C8F23A')
   const swatch = useRef(null)
 
   const blank = !input.trim()
-  const { data, error, loading } = useLiveApi('/api/converters/color', { color: input.trim() }, { enabled: !blank })
+  const { lastData: data, error, rejected, retry, loading } = useLiveApi('/api/converters/color', { color: input.trim() }, { enabled: !blank })
   const hex = data?.hex?.toUpperCase() || '#C8F23A'
   const L = luminance(hex)
-  const darkInk = L > 0.4
-  const invalid = !!error && !blank
+  const darkInk = L > 0.179 // where black and white text have equal contrast
+  const invalid = rejected && !blank
+  const failed = !!error && !rejected // the last result is not for this input, so it is not shown
 
   useEffect(() => {
     if (!swatch.current) return
@@ -32,7 +33,7 @@ export default function ColorConverter({ tool }) {
     else gsap.to(swatch.current, { backgroundColor: hex, duration: 0.7, ease: 'power2.inOut' })
   }, [hex])
 
-  const rows = data ? [['HEX', hex], ['RGB', data.rgb], ['HSL', data.hsl]] : []
+  const rows = data && !failed ? [['HEX', hex], ['RGB', data.rgb], ['HSL', data.hsl]] : []
 
   const inputs = (
     <>
@@ -42,7 +43,7 @@ export default function ColorConverter({ tool }) {
           <input type="color" value={hex.toLowerCase()} onChange={e => setInput(e.target.value.toUpperCase())} aria-label="Pick a colour" />
         </div>
         <span className="ok-meta" style={invalid ? { color: 'var(--danger)' } : undefined}>
-          {blank ? 'Enter a HEX, RGB or HSL value' : invalid ? 'Not a colour yet — showing the last valid value' : `Read as ${sourceOf(input)}`}
+          {blank ? 'Enter a HEX, RGB or HSL value' : invalid ? `Not a colour yet.${sourceOf(input) === 'HEX' ? ' HEX needs 3 or 6 digits.' : ''} Showing the last valid one.` : `Read as ${sourceOf(input)}`}
         </span>
       </Field>
       <Field label="Try">
@@ -57,9 +58,9 @@ export default function ColorConverter({ tool }) {
 
   const output = (
     <>
-      <div ref={swatch} className="tl-swatch" style={{ color: darkInk ? '#10110D' : '#FFFFFF' }}>
-        <strong>{hex}</strong>
-        <span>{darkInk ? 'Dark text reads best' : 'Light text reads best'}</span>
+      <div ref={swatch} className="tl-swatch" style={{ color: darkInk ? 'var(--acc-ink)' : '#FFFFFF' }}>
+        <strong>{failed ? '—' : hex}</strong>
+        {!failed && <span>{darkInk ? 'Dark text reads best' : 'Light text reads best'}</span>}
       </div>
       <div className="tl-co-rows">
         {rows.map(([k, v]) => (
@@ -70,13 +71,15 @@ export default function ColorConverter({ tool }) {
           </div>
         ))}
       </div>
-      <div className="tl-cap" style={{ textTransform: 'none', letterSpacing: 0 }}>
-        Contrast · on white {(1.05 / (L + 0.05)).toFixed(2)}:1 · on black {((L + 0.05) / 0.05).toFixed(2)}:1
-      </div>
+      {!failed && (
+        <div className="tl-cap">
+          Contrast is {(1.05 / (L + 0.05)).toFixed(2)}:1 on white, {((L + 0.05) / 0.05).toFixed(2)}:1 on black
+        </div>
+      )}
     </>
   )
 
   const actions = <ActionButton primary label="Copy all three" disabled={!rows.length} onClick={() => copyText(rows.map(r => r[1]).join('\n'))} />
 
-  return <ToolFrame code={tool.code} inputs={inputs} output={output} actions={actions} busy={loading} />
+  return <ToolFrame inputs={inputs} output={output} actions={actions} error={blank || rejected ? null : error} retry={retry} busy={loading} />
 }
