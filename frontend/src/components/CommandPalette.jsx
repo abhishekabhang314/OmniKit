@@ -71,7 +71,6 @@ export default function CommandPalette({ onClose }) {
               onClick={() => pick(t)}
               onMouseEnter={() => setSel(i)}
             >
-              <span className="ok-palette__code">{t.code}</span>
               <span className="ok-palette__name">{t.name}</span>
               <span className="ok-palette__cat">{t.catName}</span>
             </div>

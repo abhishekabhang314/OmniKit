@@ -5,6 +5,8 @@ import re
 
 from pydantic import BaseModel
 
+from tools.errors import ToolInputError
+
 
 class ColorRequest(BaseModel):
     color: str
@@ -15,7 +17,9 @@ class ColorResponse(BaseModel):
     hsl: str
 
 def hex_to_rgb(hex_code: str):
-    hex_code = hex_code.lstrip('#')
+    hex_code = hex_code.removeprefix('#')
+    if not re.fullmatch(r'[0-9a-f]{3}|[0-9a-f]{6}', hex_code):
+        raise ValueError("HEX needs 3 or 6 digits")
     if len(hex_code) == 3:
         hex_code = ''.join([c*2 for c in hex_code])
     return tuple(int(hex_code[i:i+2], 16) for i in (0, 2, 4))
@@ -42,8 +46,8 @@ def convert_color(request: ColorRequest) -> ColorResponse:
     r, g, b = 0, 0, 0
     
     try:
-        if color_input.startswith('#') or re.match(r'^[0-9a-fA-F]{3,6}$', color_input):
-            r, g, b = hex_to_rgb(color_input if color_input.startswith('#') else f"#{color_input}")
+        if color_input.startswith('#') or re.fullmatch(r'[0-9a-f]+', color_input):
+            r, g, b = hex_to_rgb(color_input)
         elif color_input.startswith('rgb'):
             r, g, b = parse_rgb(color_input)
         elif color_input.startswith('hsl'):
@@ -53,7 +57,7 @@ def convert_color(request: ColorRequest) -> ColorResponse:
         else:
             raise ValueError("Unsupported color format. Use HEX, RGB, or HSL.")
     except Exception as e:
-        raise ValueError(f"Could not parse color: {e}")
+        raise ToolInputError(f"Could not parse color: {e}") from e
 
     # Generate Hex
     hex_code = f"#{r:02x}{g:02x}{b:02x}".upper()

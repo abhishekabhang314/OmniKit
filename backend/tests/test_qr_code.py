@@ -13,3 +13,14 @@ def test_qr_code_basic():
 def test_qr_code_empty_content():
     response = client.post("/api/generators/qr-code", json={"content": ""})
     assert response.status_code == 422  # Validation error
+
+def test_qr_code_too_long():
+    response = client.post(
+        "/api/generators/qr-code",
+        json={"content": "a" * 3000},
+        headers={"Origin": "http://localhost:5173"},
+    )
+    assert response.status_code == 422
+    assert "too long" in response.json()["detail"]
+    # Without this header browsers report a network failure instead.
+    assert "access-control-allow-origin" in response.headers

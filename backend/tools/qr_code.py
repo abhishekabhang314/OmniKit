@@ -4,13 +4,16 @@ import base64
 from io import BytesIO
 
 import qrcode
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
+from qrcode.exceptions import DataOverflowError
+
+from tools.errors import ToolInputError
 
 
 class QRRequest(BaseModel):
     content: str
-    size: int = 10          # box_size
-    border: int = 4         # quiet zone boxes
+    size: int = Field(10, ge=1)    # box_size
+    border: int = Field(4, ge=0)   # quiet zone boxes
     theme: str = "dark"     # "dark" or "light"
     transparent: bool = False
 
@@ -33,7 +36,10 @@ def generate_qr(request: QRRequest) -> QRResponse:
         border=request.border,
     )
     qr.add_data(request.content)
-    qr.make(fit=True)
+    try:
+        qr.make(fit=True)
+    except (DataOverflowError, ValueError) as e:  # which one depends on the qrcode version
+        raise ToolInputError("This text is too long for a QR code. Try something shorter.") from e
 
     fill_color = "black" if request.theme == "dark" else "white"
     back_color = "white" if request.theme == "dark" else "black"

@@ -1,5 +1,7 @@
 """BMI Calculator — simple Python math."""
 
+import math
+
 from pydantic import BaseModel, field_validator
 
 
@@ -23,6 +25,8 @@ def calculate_bmi(request: BMIRequest) -> BMIResponse:
     height_m = request.height_cm / 100
     bmi = request.weight_kg / (height_m ** 2)
     bmi = round(bmi, 1)
+    if not math.isfinite(bmi):
+        raise OverflowError("result is not finite")
 
     if bmi < 18.5:
         category = "Underweight"

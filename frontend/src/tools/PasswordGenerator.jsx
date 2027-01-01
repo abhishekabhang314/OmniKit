@@ -14,12 +14,12 @@ const STRENGTH = ['None', 'Weak', 'Fair', 'Strong', 'Very strong']
 
 const fontFor = n => (n <= 16 ? 48 : n <= 28 ? 36 : n <= 44 ? 26 : 20)
 
-export default function PasswordGenerator({ tool }) {
+export default function PasswordGenerator() {
   const [length, setLength] = useState(20)
   const [sets, setSets] = useState({ include_uppercase: true, include_lowercase: true, include_numbers: true, include_symbols: true })
 
   const anySet = Object.values(sets).some(Boolean)
-  const { data, error, loading, refresh } = useLiveApi('/api/generators/password', { length, ...sets }, { enabled: anySet })
+  const { data, error, loading, refresh, retry } = useLiveApi('/api/generators/password', { length, ...sets }, { enabled: anySet })
   const pw = anySet ? data?.password || '' : ''
 
   const pool = SETS.reduce((n, s) => n + (sets[s.key] ? s.size : 0), 0)
@@ -47,17 +47,17 @@ export default function PasswordGenerator({ tool }) {
       <Scramble className="tl-pw" style={{ fontSize: fontFor(length) }} text={anySet ? pw : 'Select at least one character set'} />
       <div>
         <div className="tl-meter">{[1, 2, 3, 4].map(i => <div key={i} className={i <= level ? 'on' : ''} />)}</div>
-        <div className="tl-meter-cap"><span>{STRENGTH[level]}</span><span>{bits} bits entropy · pool of {pool}</span></div>
+        <div className="tl-meter-cap"><span>{STRENGTH[level]}</span><span>{bits} bits of entropy</span></div>
       </div>
     </>
   )
 
   const actions = (
     <>
-      <ActionButton primary label="Regenerate ↻" disabled={!anySet} onClick={refresh} />
+      <ActionButton primary always label="Regenerate ↻" disabled={!anySet} onClick={refresh} />
       <ActionButton label="Copy" disabled={!pw} onClick={() => copyText(pw)} />
     </>
   )
 
-  return <ToolFrame code={tool.code} inputs={inputs} output={output} actions={actions} error={anySet ? error : null} busy={loading} />
+  return <ToolFrame inputs={inputs} output={output} actions={actions} error={anySet ? error : null} retry={retry} busy={loading} />
 }

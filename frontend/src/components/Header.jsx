@@ -6,10 +6,10 @@ import { categories } from '@/lib/catalog'
 import { SHORTCUT } from '@/lib/keys'
 
 const HOME_SECTIONS = [
-  ['#featured', '01 Featured'],
-  ['#categories', '02 Categories'],
-  ['#index', '03 Index'],
-  ['#contribute', '04 Contribute'],
+  ['#featured', 'Featured'],
+  ['#categories', 'Categories'],
+  ['#index', 'All tools'],
+  ['#contribute', 'Contribute'],
 ]
 
 export default function Header() {
@@ -26,7 +26,7 @@ export default function Header() {
           <Brand />
         </OkLink>
       ) : (
-        <OkLink to="/" label="OmniKit — Index" className="ok-brand" data-magnetic="">
+        <OkLink to="/" label="OmniKit" className="ok-brand" data-magnetic="">
           <Brand />
         </OkLink>
       )}
@@ -41,7 +41,7 @@ export default function Header() {
         <nav className="ok-nav" aria-label="Categories">
           {categories.map(c => (
             <OkLink key={c.id} to={c.href} label={c.navLabel} aria-current={c.id === active ? 'page' : undefined}>
-              {c.n} {c.name}
+              {c.name}
             </OkLink>
           ))}
         </nav>
@@ -71,7 +71,6 @@ function Brand() {
     <>
       <span className="ok-brand__mark" />
       <span className="ok-brand__name">OmniKit</span>
-      <span className="ok-brand__ver">v2 · OSS</span>
     </>
   )
 }

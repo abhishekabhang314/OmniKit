@@ -32,9 +32,15 @@ export function startSmoothScroll() {
 export const getLenis = () => lenis
 
 export function scrollToTarget(target, opts = {}) {
+  if (typeof target === 'string') {
+    // A pinned section moves with the scroll; its spacer stays where it starts.
+    const el = document.querySelector(target)
+    target = el?.closest('.pin-spacer') || el
+    if (!target) return
+  }
   if (lenis) lenis.scrollTo(target, { duration: 1.4, offset: -10, ...opts })
   else if (typeof target === 'number') window.scrollTo(0, target)
-  else document.querySelector(target)?.scrollIntoView()
+  else target.scrollIntoView()
 }
 
 export const lockScroll = () => lenis && lenis.stop()
@@ -44,16 +50,19 @@ export const unlockScroll = () => lenis && lenis.start()
 
 let curtain = null
 let covering = true // the curtain starts down so the first page can wipe it away
+let closing = false // a navigation is already on its way
 
 export function registerCurtain(el) { curtain = el }
 
 export function coverThen(label, done) {
+  if (closing) return
   if (!curtain || reduceMotion()) { done(); return }
+  closing = true
   const lab = curtain.querySelector('[data-curtain-label]')
   if (lab) lab.textContent = label || 'OmniKit'
   covering = true
   curtain.style.display = 'flex'
-  gsap.fromTo(curtain, { yPercent: 100 }, { yPercent: 0, duration: 0.7, ease: EASE.inOut, onComplete: done })
+  gsap.fromTo(curtain, { yPercent: 100 }, { yPercent: 0, duration: 0.7, ease: EASE.inOut, onComplete: () => { closing = false; done() } })
 }
 
 function revealCurtain(tl, fast) {
@@ -128,7 +137,7 @@ function split(el) {
 // Tweens a number from its previous value to `to`, formatting each frame.
 export function countTo(el, to, format) {
   if (!el) return
-  if (!isFinite(to)) { el._to = null; el.textContent = '—'; return }
+  if (!isFinite(to)) { el._tw?.kill(); el._to = null; el.textContent = '—'; return }
   if (el._to === to && el._fmt === format) return
   const from = el._to == null ? 0 : el._to
   el._to = to
@@ -176,8 +185,7 @@ export function setupPage(root, opts = {}) {
 
     $$('[data-count]').forEach(el => {
       const to = +el.dataset.count
-      const padTo = +(el.dataset.pad || 0)
-      const fmt = v => { const s = Math.round(v).toLocaleString('en-US'); return padTo ? s.padStart(padTo, '0') : s }
+      const fmt = v => Math.round(v).toLocaleString('en-US')
       if (R) { el.textContent = fmt(to); return }
       const o = { v: 0 }
       el.textContent = fmt(0)
@@ -186,14 +194,15 @@ export function setupPage(root, opts = {}) {
   }, root)
 
   // Velocity-reactive marquee rows
-  const rows = $$('[data-marquee]').map(row => ({ el: row.firstElementChild, x: 0, dir: +(row.dataset.dir || 1) }))
+  const rows = $$('[data-marquee]').map(row => ({ el: row.firstElementChild, x: 0, w: 0, dir: +(row.dataset.dir || 1) }))
+  const measure = () => rows.forEach(r => { r.w = r.el.scrollWidth / 2 })
   let lastDir = 1
   const marquee = (t, dt) => {
     if (Math.abs(velocity) > 0.5) lastDir = velocity > 0 ? 1 : -1
     const boost = 1 + Math.min(Math.abs(velocity) * 0.35, 8)
     rows.forEach(r => {
-      const w = r.el.scrollWidth / 2
-      if (!w) return
+      const w = r.w
+      if (!w || !onScreen(r.el)) return
       r.x -= r.dir * lastDir * (R ? 0.25 : 0.8) * boost * (dt / 16.67)
       if (r.x <= -w) r.x += w
       if (r.x > 0) r.x -= w
@@ -201,47 +210,82 @@ export function setupPage(root, opts = {}) {
     })
     velocity *= 0.92
   }
-  if (rows.length) gsap.ticker.add(marquee)
+  if (rows.length) {
+    measure()
+    ScrollTrigger.addEventListener('refresh', measure)
+    gsap.ticker.add(marquee)
+  }
 
-  // Pinned sequences only run on wide screens with motion allowed.
+  // Pinned sequences only run on wide screens with motion allowed. Pins add
+  // scroll distance, so refreshPriority measures them (top to bottom) before
+  // every trigger that sits below them. Scrubs are 1:1 because Lenis already
+  // smooths the scroll, and nothing snaps, because a snap fights Lenis.
   const mm = gsap.matchMedia()
   mm.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
     const hero = $('[data-hero]')
     const inner = $('[data-hero-inner]')
     if (hero && inner) {
-      ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', pin: true, pinSpacing: false })
-      gsap.to(inner, { scale: 0.9, yPercent: -6, opacity: 0.12, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } })
+      // From its bottom edge, so a hero taller than the window scrolls fully into view first.
+      ScrollTrigger.create({ trigger: hero, start: 'bottom bottom', end: 'bottom top', pin: true, pinSpacing: false, refreshPriority: 3 })
+      gsap.to(inner, { scale: 0.9, yPercent: -6, opacity: 0.12, ease: 'none', scrollTrigger: { trigger: hero, start: 'bottom bottom', end: 'bottom top', scrub: true, refreshPriority: 3 } })
+    }
+
+    // Keyboard focus can land on a card or chapter that is scrolled out of view.
+    // `overflow: clip` stops the browser from shifting the container itself, and
+    // this scrolls the page to where the sequence shows that item.
+    const offs = []
+    const revealOnFocus = (el, scrollFor) => {
+      const fn = e => {
+        const y = e.target.matches(':focus-visible') ? scrollFor(e.target) : null
+        if (y != null) scrollToTarget(y, { duration: 0.6, offset: 0 })
+      }
+      el.addEventListener('focusin', fn)
+      offs.push(() => el.removeEventListener('focusin', fn))
     }
 
     const hs = $('[data-hscroll]')
     if (hs) {
       const track = hs.querySelector('[data-track]')
       const vp = hs.querySelector('[data-viewport]')
-      gsap.set(vp, { overflow: 'hidden' })
+      gsap.set(vp, { overflow: 'clip' })
       const dist = () => Math.max(0, track.scrollWidth - vp.clientWidth)
-      const tw = gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: hs, start: 'top top', end: () => '+=' + dist(), pin: true, scrub: 1, invalidateOnRefresh: true } })
+      const tw = gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: hs, start: 'top top', end: () => '+=' + dist(), pin: true, scrub: true, invalidateOnRefresh: true, refreshPriority: 2 } })
+      revealOnFocus(track, target => {
+        const card = [...track.children].find(c => c.contains(target))
+        if (!card) return null
+        const st = tw.scrollTrigger
+        const c = card.getBoundingClientRect(), v = vp.getBoundingClientRect()
+        if (st.isActive && c.left >= v.left && c.right <= v.right) return null
+        const x = c.left - track.getBoundingClientRect().left - (v.width - c.width) / 2
+        return st.start + Math.min(dist(), Math.max(0, x))
+      })
       const bar = hs.querySelector('[data-hprogress]')
-      if (bar) gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: hs, start: 'top top', end: () => '+=' + dist(), scrub: true, invalidateOnRefresh: true } })
+      if (bar) gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: hs, start: 'top top', end: () => '+=' + dist(), scrub: true, invalidateOnRefresh: true, refreshPriority: 2 } })
       hs.querySelectorAll('[data-hcard-inner]').forEach(el => gsap.fromTo(el, { xPercent: 10 }, { xPercent: -10, ease: 'none', scrollTrigger: { trigger: el.parentElement, containerAnimation: tw, start: 'left right', end: 'right left', scrub: true } }))
     }
 
     const chs = $('[data-chapters]')
     if (chs) {
       const panels = [...chs.querySelectorAll('[data-chapter]')]
-      gsap.set(chs, { height: '100vh', overflow: 'hidden' })
+      gsap.set(chs, { height: '100svh', overflow: 'clip' })
       gsap.set(panels, { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', minHeight: 0 })
-      gsap.set(panels.slice(1), { opacity: 0 })
-      const tl = gsap.timeline({ scrollTrigger: { trigger: chs, start: 'top top', end: '+=' + (panels.length - 1) * 110 + '%', pin: true, scrub: 1, snap: { snapTo: 'labels', duration: { min: 0.3, max: 0.8 }, ease: 'power2.inOut' } } })
-      tl.addLabel('c0')
+      // Each chapter slides over the last as one solid sheet, then holds.
+      gsap.set(panels.slice(1), { yPercent: 100 })
+      const tl = gsap.timeline({ defaults: { ease: 'none', duration: 1 }, scrollTrigger: { trigger: chs, start: 'top top', end: '+=' + (panels.length - 1) * 130 + '%', pin: true, scrub: true, refreshPriority: 1 } })
       panels.forEach((p, i) => {
         if (!i) return
-        tl.to(panels[i - 1].querySelectorAll('[data-chapter-content],[data-chapter-num]'), { yPercent: -14, opacity: 0, ease: 'power2.in', duration: 0.5, stagger: 0.05 })
-          .fromTo(p, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'none' }, '<0.15')
-          .from(p.querySelectorAll('[data-chapter-num]'), { yPercent: 35, duration: 0.7, ease: EASE.out }, '<')
-          .from(p.querySelectorAll('[data-chapter-content]'), { yPercent: 14, opacity: 0, duration: 0.6, ease: EASE.out }, '<0.1')
-          .addLabel('c' + i)
+        tl.to(panels[i - 1], { yPercent: -12 }, '+=0.15')
+          .to(p, { yPercent: 0 }, '<')
+          .from(p.querySelectorAll('[data-chapter-num]'), { yPercent: 25 }, '<')
+        tl.addLabel('chapter' + i)
+      })
+      tl.to({}, { duration: 0.15 })
+      revealOnFocus(chs, target => {
+        const i = panels.findIndex(p => p.contains(target))
+        return i < 0 ? null : i ? tl.scrollTrigger.labelToScroll('chapter' + i) : tl.scrollTrigger.start
       })
     }
+    return () => offs.forEach(f => f())
   })
 
   const refresh = () => ScrollTrigger.refresh()
@@ -251,6 +295,7 @@ export function setupPage(root, opts = {}) {
   return () => {
     window.removeEventListener('load', refresh)
     gsap.ticker.remove(marquee)
+    ScrollTrigger.removeEventListener('refresh', measure)
     mm.revert()
     // Reverting an unfinished wipe puts the curtain back down; let the next
     // setup (e.g. StrictMode's second mount) lift it again.
@@ -313,6 +358,12 @@ export function setupPointer(cursorEl) {
         t.style.setProperty('--mx', px * 100 + '%')
         t.style.setProperty('--my', py * 100 + '%')
         t.style.setProperty('--spot', '1')
+        const o = t.querySelector('.ok-outline')
+        if (o) {
+          const b = o.getBoundingClientRect()
+          o.style.setProperty('--fx', e.clientX - b.left + 'px')
+          o.style.setProperty('--fy', e.clientY - b.top + 'px')
+        }
       }
     })
     on(document, 'pointerleave', () => { leaveMag(); leaveTilt() })
@@ -331,6 +382,8 @@ export function setupPointer(cursorEl) {
 }
 
 /* ── Live readout tickers (decorative previews) ────────────── */
+
+const onScreen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight }
 
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
   : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16) }))
@@ -373,39 +426,43 @@ function qrMatrix(seed, N = 25) {
 function qrLoop(canvas) {
   const N = 25
   const ctx = canvas.getContext('2d')
-  let m, order, t0, raf
+  let m, order, t0, raf, color, drawn
   const reset = () => {
     m = qrMatrix(Math.random() * 1e9 | 0, N)
     order = []
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) order.push([x, y, x + y + Math.random() * 6])
     order.sort((a, b) => a[2] - b[2])
+    color = getComputedStyle(canvas).color
+    drawn = -1
     t0 = performance.now()
   }
   reset()
   const draw = now => {
-    const w = Math.round(canvas.clientWidth * (window.devicePixelRatio || 1))
-    if (w && canvas.width !== w) { canvas.width = canvas.height = w }
-    const cell = canvas.width / N
+    raf = requestAnimationFrame(draw)
     const el = (now - t0) / 1000
-    const p = reduceMotion() ? 1 : Math.min(1, el / 1.4)
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.fillStyle = getComputedStyle(canvas).color
+    if (el > 4.2 && onScreen(canvas)) reset()
+    const p = reduceMotion() ? 1 : Math.min(1, Math.max(0, el) / 1.4)
     const count = Math.floor(p * order.length)
+    const w = Math.round(canvas.clientWidth * (window.devicePixelRatio || 1))
+    if (count === drawn && canvas.width === w) return // assembled: nothing to repaint
+    if (w && canvas.width !== w) { canvas.width = canvas.height = w }
+    drawn = count
+    const cell = canvas.width / N
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = color
     for (let k = 0; k < count; k++) {
       const [x, y] = order[k]
       if (m[y][x]) ctx.fillRect(Math.floor(x * cell), Math.floor(y * cell), Math.ceil(cell), Math.ceil(cell))
     }
-    if (el > 4.2) reset()
-    raf = requestAnimationFrame(draw)
   }
   raf = requestAnimationFrame(draw)
   return () => cancelAnimationFrame(raf)
 }
 
 export function startTickers(root) {
-  const q = s => root.querySelectorAll(s)
+  const q = s => [...root.querySelectorAll(s)].filter(onScreen)
   const stops = []
-  q('canvas[data-tick=qr]').forEach(c => stops.push(qrLoop(c)))
+  root.querySelectorAll('canvas[data-tick=qr]').forEach(c => stops.push(qrLoop(c)))
   let hue = Math.random() * 360
   const run = () => {
     q('[data-tick=uuid]').forEach(el => scramble(el, uuid(), 1000))

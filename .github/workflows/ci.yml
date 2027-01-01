@@ -63,6 +63,11 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Test
+        if: steps.check_frontend.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm test
+
       - name: Build
         if: steps.check_frontend.outputs.exists == 'true'
         working-directory: frontend

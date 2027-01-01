@@ -43,7 +43,7 @@ function assemble(canvas, img, bg) {
   return () => cancelAnimationFrame(raf)
 }
 
-export default function QRCodeGenerator({ tool }) {
+export default function QRCodeGenerator() {
   const [content, setContent] = useState('https://github.com/abhishekabhang314/OmniKit')
   const [border, setBorder] = useState(2)
   const [theme, setTheme] = useState('dark')
@@ -51,13 +51,17 @@ export default function QRCodeGenerator({ tool }) {
   const canvas = useRef(null)
 
   const empty = !content.trim()
-  const { data, error, loading } = useLiveApi('/api/generators/qr-code', { content, size: 10, border, theme }, { enabled: !empty })
+  const { data, error, retry, loading } = useLiveApi('/api/generators/qr-code', { content, size: 10, border, theme }, { enabled: !empty })
   const image = empty ? null : data?.image_base64
   const bg = theme === 'dark' ? '#FFFFFF' : '#000000'
   const bytes = new TextEncoder().encode(content).length
 
   useEffect(() => {
-    if (!image) return
+    if (!image) {
+      const c = canvas.current
+      c?.getContext('2d').clearRect(0, 0, c.width, c.height)
+      return
+    }
     let stop = () => {}
     const img = new Image()
     img.onload = () => {
@@ -72,7 +76,7 @@ export default function QRCodeGenerator({ tool }) {
     <>
       <Field label="Content" htmlFor="qr-content">
         <textarea id="qr-content" className="tl-area" rows={4} value={content} onChange={e => setContent(e.target.value)} placeholder="A link or any text" />
-        <span className="ok-meta">{bytes} bytes · UTF-8</span>
+        <span className="ok-meta">{bytes} bytes</span>
       </Field>
       <Field label="Quiet zone" aside={`${border} modules`} htmlFor="qr-border">
         <input id="qr-border" type="range" min={0} max={8} step={1} value={border} onChange={e => setBorder(+e.target.value)} />
@@ -93,7 +97,7 @@ export default function QRCodeGenerator({ tool }) {
       <div className="tl-qr__stats">
         <span>Payload</span><span>{bytes} B</span>
         <span>Quiet zone</span><span>{border} mod</span>
-        <span>Image</span><span>{size ? `${size[0]} × ${size[1]} px` : '—'}</span>
+        <span>Image</span><span>{image && size ? `${size[0]} × ${size[1]} px` : '—'}</span>
         <span>Format</span><span>PNG</span>
       </div>
     </div>
@@ -102,9 +106,9 @@ export default function QRCodeGenerator({ tool }) {
   const actions = (
     <>
       <ActionButton primary label="Download PNG" disabled={!image} onClick={async () => downloadBlob(await toBlob(image), 'omnikit-qr.png')} />
-      <ActionButton label="Copy image" disabled={!image} onClick={async () => copyImage(await toBlob(image))} />
+      <ActionButton label="Copy image" disabled={!image} onClick={() => copyImage(toBlob(image))} />
     </>
   )
 
-  return <ToolFrame code={tool.code} inputs={inputs} output={output} actions={actions} error={empty ? null : error} busy={loading} />
+  return <ToolFrame inputs={inputs} output={output} actions={actions} error={empty ? null : error} retry={retry} busy={loading} />
 }

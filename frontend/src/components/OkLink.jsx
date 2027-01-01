@@ -18,6 +18,10 @@ export default function OkLink({ to, label, scrollTo, children, ...rest }) {
   const onClick = e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
     e.preventDefault()
+    // Keeps a clicked card pressed until the curtain covers it.
+    const el = e.currentTarget
+    el.dataset.pressed = ''
+    setTimeout(() => { delete el.dataset.pressed }, 900)
     go(to, label || (typeof children === 'string' ? children : undefined))
   }
   return <a href={to} onClick={onClick} {...rest}>{children}</a>
